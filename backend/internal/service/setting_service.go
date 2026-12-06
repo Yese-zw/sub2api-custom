@@ -2303,7 +2303,7 @@ func (s *SettingService) parseSettings(settings map[string]string) *SystemSettin
 		APIKeyACLTrustForwardedIP:         apiKeyACLTrustForwardedIP,
 		SiteName:                          s.getStringOrDefault(settings, SettingKeySiteName, "Sub2API"),
 		SiteLogo:                          settings[SettingKeySiteLogo],
-		UITheme:                          normalizeUITheme(settings[SettingKeyUITheme]),
+		UITheme:                           normalizeUITheme(settings[SettingKeyUITheme]),
 		SiteSubtitle:                      s.getStringOrDefault(settings, SettingKeySiteSubtitle, "Subscription to API Conversion Platform"),
 		APIBaseURL:                        settings[SettingKeyAPIBaseURL],
 		ContactInfo:                       settings[SettingKeyContactInfo],
