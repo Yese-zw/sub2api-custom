@@ -72,6 +72,8 @@ type Handlers struct {
 	ModelPlaza       *ModelPlazaHandler
 	AsyncImage       *AsyncImageHandler
 	BatchImage       *BatchImageHandler
+	// KeyUsageRequests serves GET /v1/usage/requests (per-key request records + provenance match).
+	KeyUsageRequests *KeyUsageRequestsHandler
 }
 
 // BuildInfo contains build-time information

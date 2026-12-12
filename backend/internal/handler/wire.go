@@ -210,6 +210,7 @@ func ProvideHandlers(
 	modelPlazaHandler *ModelPlazaHandler,
 	asyncImageHandler *AsyncImageHandler,
 	batchImageHandler *BatchImageHandler,
+	keyUsageRequestsHandler *KeyUsageRequestsHandler,
 	_ *service.IdempotencyCoordinator,
 	_ *service.IdempotencyCleanupService,
 	_ *service.OpenAIQuotaAutoResetService,
@@ -238,6 +239,7 @@ func ProvideHandlers(
 		ModelPlaza:       modelPlazaHandler,
 		AsyncImage:       asyncImageHandler,
 		BatchImage:       batchImageHandler,
+		KeyUsageRequests: keyUsageRequestsHandler,
 	}
 }
 
@@ -249,6 +251,7 @@ var ProviderSet = wire.NewSet(
 	NewMCPOAuthHandler,
 	NewAPIKeyHandler,
 	NewUsageHandler,
+	NewKeyUsageRequestsHandler,
 	NewRedeemHandler,
 	NewCheckinHandler,
 	NewSubscriptionHandler,

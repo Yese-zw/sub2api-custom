@@ -169,6 +169,15 @@ const routes: RouteRecordRaw[] = [
     }
   },
   {
+    path: '/key-usage/standard',
+    name: 'KeyStandardUsage',
+    component: () => import('@/views/KeyStandardUsageView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Key Standard Usage',
+    }
+  },
+  {
     path: '/legal/:documentId',
     name: 'LegalDocument',
     component: () => import('@/views/public/LegalDocumentView.vue'),

@@ -110,9 +110,63 @@ type Config struct {
 	BatchImage              BatchImageConfig              `mapstructure:"batch_image"`
 	ImageStorage            ImageStorageConfig            `mapstructure:"image_storage"`
 	Plugins                 PluginConfig                  `mapstructure:"plugins"`
+	Provenance              ProvenanceConfig              `mapstructure:"provenance"`
 
 	// Enforce only API-key spending windows in simple mode.
 	SimpleModeKeyRateLimitEnabled bool `mapstructure:"simple_mode_key_rate_limit_enabled" yaml:"simple_mode_key_rate_limit_enabled"`
+}
+
+// ProvenanceConfig configures the public "request provenance" account list on
+// the /key-usage page. sub2api proxies the upstream endpoint server-side so the
+// access token never reaches the browser (the upstream also has no CORS).
+type ProvenanceConfig struct {
+	// UpstreamURL is the full accounts endpoint, e.g.
+	// https://example.com/api/v1/provenance-access/175/accounts. Empty disables the feature.
+	UpstreamURL string `mapstructure:"upstream_url"`
+	// Token is sent upstream as "Authorization: Bearer <token>".
+	Token string `mapstructure:"token"`
+	// CacheTTLSeconds bounds how often the public endpoint hits the upstream.
+	CacheTTLSeconds int `mapstructure:"cache_ttl_seconds"`
+	// TimeoutSeconds is the upstream request timeout.
+	TimeoutSeconds int `mapstructure:"timeout_seconds"`
+
+	// RequestsURL is the upstream request-records endpoint, e.g.
+	// https://example.com/api/v1/provenance-access/175/requests. Empty disables
+	// request matching on /key-usage and GET /v1/usage/requests.
+	RequestsURL string `mapstructure:"requests_url"`
+	// RequestTokens is a comma-separated list of access tokens; each token only
+	// sees its own records upstream, so all of them are synced and merged.
+	RequestTokens string `mapstructure:"request_tokens"`
+	// SyncIntervalSeconds is how often new upstream records are pulled.
+	SyncIntervalSeconds int `mapstructure:"sync_interval_seconds"`
+	// RetentionDays bounds how long synced records are kept locally.
+	RetentionDays int `mapstructure:"retention_days"`
+	// MatchWindowSeconds is the max |local time - upstream time| for a fingerprint match.
+	MatchWindowSeconds int `mapstructure:"match_window_seconds"`
+}
+
+// RequestTokenList returns the trimmed, de-duplicated request tokens.
+func (c ProvenanceConfig) RequestTokenList() []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, t := range strings.Split(c.RequestTokens, ",") {
+		t = strings.TrimSpace(t)
+		if t != "" && !seen[t] {
+			seen[t] = true
+			out = append(out, t)
+		}
+	}
+	return out
+}
+
+// RequestsEnabled reports whether request-record sync/matching is configured.
+func (c ProvenanceConfig) RequestsEnabled() bool {
+	return strings.TrimSpace(c.RequestsURL) != "" && len(c.RequestTokenList()) > 0
+}
+
+// Enabled reports whether the provenance proxy has enough configuration to run.
+func (c ProvenanceConfig) Enabled() bool {
+	return c.UpstreamURL != "" && c.Token != ""
 }
 
 // SimpleModeConfig controls optional behavior in simple mode.
@@ -2485,6 +2539,18 @@ func setDefaults() {
 	viper.SetDefault("pricing.hash_check_interval_minutes", 10)
 
 	// 本地进程插件。插件必须由管理员手动上传，项目默认不携带任何插件能力。
+	// Request provenance proxy (public account list on /key-usage). Empty defaults
+	// keep the keys reachable via PROVENANCE_* environment variables.
+	viper.SetDefault("provenance.upstream_url", "")
+	viper.SetDefault("provenance.token", "")
+	viper.SetDefault("provenance.cache_ttl_seconds", 60)
+	viper.SetDefault("provenance.timeout_seconds", 15)
+	viper.SetDefault("provenance.requests_url", "")
+	viper.SetDefault("provenance.request_tokens", "")
+	viper.SetDefault("provenance.sync_interval_seconds", 90)
+	viper.SetDefault("provenance.retention_days", 3)
+	viper.SetDefault("provenance.match_window_seconds", 120)
+
 	viper.SetDefault("plugins.data_dir", "")
 	viper.SetDefault("plugins.allow_unsigned", false)
 	viper.SetDefault("plugins.trusted_publishers", map[string]string{})

@@ -232,6 +232,8 @@ func RegisterGatewayRoutes(
 		// Single-model discovery never selects the Codex client_version manifest.
 		gateway.GET("/models/:model", h.Gateway.Models)
 		gateway.GET("/usage", h.Gateway.Usage)
+		// 当前 Key 自己的请求记录（分页），并与上游请求溯源记录比对出实际承载账号。
+		gateway.GET("/usage/requests", h.KeyUsageRequests.List)
 		gateway.POST("/live", h.OpenAIGateway.Live)
 		gateway.GET("/live/:call_id", h.OpenAIGateway.LiveSideband)
 		// OpenAI Responses API: auto-route based on group platform

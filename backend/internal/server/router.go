@@ -136,4 +136,10 @@ func registerRoutes(
 	routes.RegisterPaymentRoutes(v1, h.Payment, h.PaymentWebhook, h.Admin.Payment, jwtAuth, adminAuth, auditLog, settingService, panelRateLimiter, redisClient)
 
 	handler.RegisterPageRoutes(v1, cfg.Pricing.DataDir, gin.HandlerFunc(jwtAuth), gin.HandlerFunc(adminAuth), settingService)
+
+	// 请求溯源（/key-usage 页面的公开账号列表）：后端代理上游接口，令牌只留在服务端；
+	// 结果带缓存，并按客户端 IP 限流，避免匿名高频请求打到上游。
+	provenance := v1.Group("/public/provenance")
+	provenance.Use(panelRateLimiter.PublicIP())
+	provenance.GET("/accounts", handler.NewProvenanceHandler(cfg.Provenance).GetAccounts)
 }

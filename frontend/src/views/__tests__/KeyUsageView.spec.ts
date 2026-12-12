@@ -88,6 +88,10 @@ const appStoreState = vi.hoisted(() => ({
   cachedPublicSettings: null as Record<string, unknown> | null,
 }))
 
+vi.mock('@/composables/useClipboard', () => ({
+  useClipboard: () => ({ copied: { value: false }, copyToClipboard: vi.fn() }),
+}))
+
 vi.mock('@/stores', () => ({
   useAppStore: () => ({
     get cachedPublicSettings() {
@@ -288,21 +292,88 @@ describe('KeyUsageView subscription feature flag', () => {
     return wrapper
   }
 
-  it('labels the wallet row "Subscription Type" while subscriptions are enabled', async () => {
+  it('hides balance, remaining quota and subscription type, and shows today cost instead', async () => {
     const wrapper = await mountAndQuery()
+    const text = wrapper.text()
 
-    expect(wrapper.text()).toContain('Subscription Type')
-    expect(wrapper.text()).toContain('Wallet Balance')
+    expect(text).not.toContain('Subscription Type')
+    expect(text).not.toContain('Billing Type')
+    expect(text).not.toContain('Wallet Balance')
+    expect(text).not.toContain('Remaining Quota')
+    expect(text).not.toContain('$5.50')
+    expect(wrapper.get('[data-testid="hero-amount"]').text()).toContain('0.00')
     wrapper.unmount()
   })
 
-  it('drops the "Subscription" wording from the wallet row when subscriptions are disabled', async () => {
-    appStoreState.cachedPublicSettings = { subscription_enabled: false }
+  it('shows only today in token stats and drops the footer', async () => {
     const wrapper = await mountAndQuery()
+    const text = wrapper.text()
 
-    expect(wrapper.text()).toContain('Billing Type')
-    expect(wrapper.text()).not.toContain('Subscription Type')
-    expect(wrapper.text()).toContain('Wallet Balance')
+    expect(text).toContain('Today Requests')
+    for (const label of ['Total Requests', 'Total Input', 'Total Output', 'Total Tokens', 'Total Cache Creation', 'Total Cache Read', 'Total Cost']) {
+      expect(text).not.toContain(label)
+    }
+    expect(text).not.toContain('All rights reserved.')
+    expect(text).not.toContain('GitHub')
+    wrapper.unmount()
+  })
+
+  it('documents the usage API without exposing the entered key', async () => {
+    const wrapper = await mountAndQuery()
+    const docs = wrapper.get('[data-testid="usage-api-docs"]').text()
+
+    expect(docs).toContain('/v1/usage')
+    expect(docs).toContain('Authorization: Bearer')
+    expect(docs).toContain('YOUR_API_KEY')
+    for (const param of ['start_date', 'end_date', 'days', 'timezone']) {
+      expect(docs).toContain(param)
+    }
+    expect(docs).not.toContain('sk-test-key')
+    wrapper.unmount()
+  })
+})
+
+describe('KeyUsageView page tabs', () => {
+  beforeEach(() => {
+    localStorage.clear()
+    Object.defineProperty(window, 'matchMedia', {
+      configurable: true,
+      value: vi.fn().mockReturnValue({ matches: false }),
+    })
+  })
+
+  it('switches between the usage, account pool and request provenance tabs', async () => {
+    const wrapper = mount(KeyUsageView, {
+      global: {
+        stubs: {
+          RouterLink: { template: '<a><slot /></a>' },
+          LocaleSwitcher: true,
+          Icon: true,
+          ProvenanceAccounts: { template: '<div data-testid="pool-stub">pool</div>' },
+          KeyRequestRecords: { props: ['apiKey'], template: '<div data-testid="records-stub">{{ apiKey }}</div>' },
+        },
+      },
+    })
+
+    // usage tab: no account pool, no request records
+    expect(wrapper.find('[data-testid="pool-stub"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="records-stub"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="usage-api-docs"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="records-api-docs"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="page-tab-pool"]').trigger('click')
+    expect(wrapper.find('[data-testid="pool-stub"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="usage-api-docs"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="page-tab-provenance"]').trigger('click')
+    expect(wrapper.find('[data-testid="pool-stub"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="records-api-docs"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="records-stub"]').exists()).toBe(false)
+
+    await wrapper.get('[data-testid="trace-key-input"]').setValue('sk-trace-key')
+    await wrapper.get('[data-testid="trace-query"]').trigger('click')
+    expect(wrapper.get('[data-testid="records-stub"]').text()).toBe('sk-trace-key')
+    expect(wrapper.get('[data-testid="records-api-docs"]').text()).not.toContain('sk-trace-key')
     wrapper.unmount()
   })
 })

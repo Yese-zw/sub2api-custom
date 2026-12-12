@@ -133,6 +133,7 @@ func provideCleanup(
 	opencodeGoUsage *service.OpenCodeGoUsageService,
 	auditLog *service.AuditLogService,
 	requestAudit *service.RequestAuditService,
+	provenanceRequests *service.ProvenanceRequestService,
 	openAIAutoReset *service.OpenAIQuotaAutoResetService,
 	promptAudit *securityaudit.PromptService,
 	upstreamBalanceRefresh *service.UpstreamBalanceRefreshService,
@@ -230,6 +231,12 @@ func provideCleanup(
 			{"RequestAuditService", func() error {
 				if requestAudit != nil {
 					requestAudit.Stop()
+				}
+				return nil
+			}},
+			{"ProvenanceRequestService", func() error {
+				if provenanceRequests != nil {
+					provenanceRequests.Stop()
 				}
 				return nil
 			}},

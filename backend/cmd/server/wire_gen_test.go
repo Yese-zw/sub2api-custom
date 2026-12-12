@@ -103,6 +103,7 @@ func TestProvideCleanup_WithMinimalDependencies_NoPanic(t *testing.T) {
 		nil, // opencodeGoUsage
 		nil, // auditLog
 		nil, // requestAudit
+		nil, // provenanceRequests
 		nil, // openAIAutoReset
 		nil, // promptAudit
 		nil, // upstreamBalanceRefresh
