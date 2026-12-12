@@ -163,9 +163,20 @@ const routes: RouteRecordRaw[] = [
     path: '/key-usage',
     name: 'KeyUsage',
     component: () => import('@/views/KeyUsageView.vue'),
+    // 请求溯源 tab 单独使用 /query 地址；旧链接 /key-usage?tab=provenance 自动跳转过去。
+    beforeEnter: (to) => (to.query.tab === 'provenance' ? { path: '/query', query: to.query, hash: to.hash } : true),
     meta: {
       requiresAuth: false,
       title: 'Key Usage',
+    }
+  },
+  {
+    path: '/query',
+    name: 'ProvenanceQuery',
+    component: () => import('@/views/KeyUsageView.vue'),
+    meta: {
+      requiresAuth: false,
+      title: 'Request Provenance',
     }
   },
   {
@@ -846,7 +857,7 @@ let authInitialized = false
 const navigationLoading = useNavigationLoadingState()
 // 延迟初始化预加载，传入 router 实例
 let routePrefetch: ReturnType<typeof useRoutePrefetch> | null = null
-const BACKEND_MODE_ALLOWED_PATHS = ['/login', '/key-usage', '/setup', '/payment/result', '/payment/airwallex', '/legal']
+const BACKEND_MODE_ALLOWED_PATHS = ['/login', '/key-usage', '/query', '/setup', '/payment/result', '/payment/airwallex', '/legal']
 const BACKEND_MODE_CALLBACK_PATHS = [
   '/auth/callback',
   '/auth/linuxdo/callback',

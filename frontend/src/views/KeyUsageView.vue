@@ -600,7 +600,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, inject, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, reactive, computed, inject, watch, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
@@ -651,7 +651,15 @@ const pageTabs = computed(() => [
 function tabFromQuery(raw: unknown): PageTab {
   return raw === 'pool' || raw === 'provenance' ? raw : 'usage'
 }
-const activeTab = ref<PageTab>(tabFromQuery(route?.query?.tab))
+// 请求溯源 tab 的地址是 /query?tab=provenance，其余 tab 仍在 /key-usage。
+const PROVENANCE_PATH = '/query'
+function tabFromRoute(): PageTab {
+  if (route?.path === PROVENANCE_PATH) return 'provenance'
+  return tabFromQuery(route?.query?.tab)
+}
+const activeTab = ref<PageTab>(tabFromRoute())
+// 两个地址共用本组件，路由切换时实例会被复用，这里跟随地址同步当前 tab。
+watch(() => [route?.path, route?.query?.tab], () => { activeTab.value = tabFromRoute() })
 const pageHeading = computed(() => {
   if (activeTab.value === 'pool') return { title: t('keyUsage.provenance.pageTitle'), subtitle: t('keyUsage.provenance.pageSubtitle') }
   if (activeTab.value === 'provenance') return { title: t('keyUsage.trace.pageTitle'), subtitle: t('keyUsage.trace.pageSubtitle') }
@@ -665,7 +673,8 @@ function setActiveTab(tab: PageTab) {
   const query = { ...(route?.query || {}) }
   if (tab === 'usage') delete query.tab
   else query.tab = tab
-  router?.replace({ query }).catch(() => {})
+  const path = tab === 'provenance' ? PROVENANCE_PATH : '/key-usage'
+  router?.replace({ path, query }).catch(() => {})
 }
 
 // ==================== Key Query State ====================
