@@ -640,6 +640,7 @@ export default {
   // Channel Status (user-facing read-only view)
   channelStatus: {
     groupIssues: '{n} with issues',
+    provenanceEntry: 'Provenance',
     hero: {
       healthy: 'Healthy',
       issues: 'Issues',

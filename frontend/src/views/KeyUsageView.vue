@@ -45,167 +45,14 @@
       </header>
 
       <main class="flex-1 space-y-6 pb-12">
-        <!-- 同级 tab：API Key 用量查询 / 请求溯源（同充值页 rx-tabs） -->
-        <div
-          class="rx-tabs ku-page-tabs rx-rise"
-          role="tablist"
-          :style="{ '--rx-tab-count': pageTabs.length, '--rx-tab-index': pageTabIndex, '--rx-i': 0 }"
-        >
-          <span class="rx-tabs__pill" aria-hidden="true"></span>
-          <button
-            v-for="tab in pageTabs"
-            :key="tab.key"
-            type="button"
-            role="tab"
-            :aria-selected="activeTab === tab.key"
-            class="rx-tabs__tab"
-            :class="{ 'is-active': activeTab === tab.key }"
-            :data-testid="`page-tab-${tab.key}`"
-            @click="setActiveTab(tab.key)"
-          >{{ tab.label }}</button>
-        </div>
-
         <!-- 页面标题 -->
         <div class="rx-rise" style="--rx-i: 0">
           <h1 class="ku-title">{{ pageHeading.title }}</h1>
           <p class="ku-subtitle">{{ pageHeading.subtitle }}</p>
         </div>
 
-        <!-- 账号池 -->
-        <ProvenanceAccounts v-if="activeTab === 'pool'" />
-
-        <!-- 请求溯源：输入 Key，分页查看自己的请求记录，并比对出上游承载账号 -->
-        <template v-else-if="activeTab === 'provenance'">
-          <section class="rx-glass rx-panel rx-rise" style="--rx-i: 2">
-            <header class="rx-section-head">
-              <span class="rx-section-head__index">01</span>
-              <h2 class="rx-section-head__title">API Key</h2>
-            </header>
-            <div class="ku-trace-form">
-              <label class="ku-field ku-trace-form__field" :class="{ 'is-filled': apiKey !== '' }">
-                <span class="ku-field__icon" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                </span>
-                <input
-                  v-model="apiKey"
-                  :type="keyVisible ? 'text' : 'password'"
-                  :placeholder="t('keyUsage.placeholder')"
-                  autocomplete="off"
-                  spellcheck="false"
-                  class="ku-field__input"
-                  data-testid="trace-key-input"
-                  @keydown.enter="queryTrace"
-                />
-                <button type="button" class="ku-field__toggle" @click.prevent="keyVisible = !keyVisible">
-                  <svg v-if="!keyVisible" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
-                    <line x1="1" y1="1" x2="23" y2="23" />
-                  </svg>
-                  <svg v-else viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" /><circle cx="12" cy="12" r="3" />
-                  </svg>
-                </button>
-                <span class="ku-field__line" aria-hidden="true"></span>
-              </label>
-              <button type="button" class="rx-cta ku-trace-form__cta" data-testid="trace-query" @click="queryTrace">
-                <span class="rx-cta__shine" aria-hidden="true"></span>
-                <span class="rx-cta__content">
-                  {{ t('keyUsage.query') }}
-                  <svg class="rx-cta__arrow" viewBox="0 0 20 20" fill="none" aria-hidden="true"><path d="M4 10h11m0 0l-4.5-4.5M15 10l-4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" /></svg>
-                </span>
-              </button>
-            </div>
-            <div class="ku-trace-range">
-              <span class="ku-trace-range__label">{{ t('keyUsage.dateRange').replace(/[:：]\s*$/, '') }}</span>
-              <div
-                class="rx-tabs ku-tabs-sm"
-                role="tablist"
-                :style="{ '--rx-tab-count': traceRanges.length, '--rx-tab-index': traceRangeIndex }"
-              >
-                <span class="rx-tabs__pill" aria-hidden="true"></span>
-                <button
-                  v-for="range in traceRanges"
-                  :key="range.key"
-                  type="button"
-                  role="tab"
-                  :aria-selected="traceRange === range.key"
-                  class="rx-tabs__tab"
-                  :class="{ 'is-active': traceRange === range.key }"
-                  @click="traceRange = range.key"
-                >{{ range.label }}</button>
-              </div>
-            </div>
-            <p class="ku-privacy">{{ t('keyUsage.privacyNote') }}</p>
-          </section>
-
-          <KeyRequestRecords
-            v-if="traceKey"
-            :api-key="traceKey"
-            :start-date="traceDates.start"
-            :end-date="traceDates.end"
-            :timezone="traceDates.timezone"
-            section-index="02"
-          />
-          <div v-else class="rx-glass rx-empty rx-rise" style="--rx-i: 3">
-            <span class="rx-empty__orb" aria-hidden="true"></span>
-            <p>{{ t('keyUsage.trace.emptyHint') }}</p>
-          </div>
-
-          <!-- 请求记录接口说明 -->
-          <section class="rx-glass rx-panel rx-rise" style="--rx-i: 15" data-testid="records-api-docs">
-            <header class="rx-section-head">
-              <span class="rx-section-head__index">{{ traceKey ? '03' : '02' }}</span>
-              <h2 class="rx-section-head__title">{{ t('keyUsage.api.recordsTitle') }}</h2>
-              <span class="rx-section-head__hint">GET</span>
-            </header>
-            <p class="ku-api__desc">{{ t('keyUsage.api.recordsDescription') }}</p>
-            <div class="ku-api__block">
-              <p class="ku-api__label">{{ t('keyUsage.api.auth') }}</p>
-              <div class="ku-code ku-code--inline">
-                <code>Authorization: Bearer &lt;API_KEY&gt;</code>
-              </div>
-              <p class="ku-api__note">{{ t('keyUsage.api.authNote') }}</p>
-            </div>
-            <div class="ku-api__block">
-              <p class="ku-api__label">{{ t('keyUsage.api.endpoint') }}</p>
-              <div class="ku-code ku-code--inline" data-testid="records-endpoint">
-                <code><span class="ku-code__verb">GET</span> {{ recordsEndpoint }}</code>
-                <button type="button" class="ku-code__copy" @click="copyToClipboard(recordsEndpoint)">
-                  {{ t('keyUsage.api.copy') }}
-                </button>
-              </div>
-            </div>
-            <div class="ku-api__block">
-              <p class="ku-api__label">{{ t('keyUsage.api.params') }}</p>
-              <ul class="ku-rows ku-rows--compact">
-                <li v-for="param in recordsParams" :key="param.name" class="ku-row ku-row--param">
-                  <code class="ku-param__name">{{ param.name }}</code>
-                  <p class="ku-param__desc">{{ param.desc }}</p>
-                </li>
-              </ul>
-            </div>
-            <div class="ku-api__block">
-              <p class="ku-api__label">{{ t('keyUsage.api.example') }}</p>
-              <div class="ku-code">
-                <pre><code>{{ recordsCurlExample }}</code></pre>
-                <button type="button" class="ku-code__copy" @click="copyToClipboard(recordsCurlExample)">
-                  {{ t('keyUsage.api.copy') }}
-                </button>
-              </div>
-            </div>
-            <div class="ku-api__block">
-              <p class="ku-api__label">{{ t('keyUsage.api.response') }}</p>
-              <ul class="ku-rows ku-rows--compact">
-                <li v-for="field in recordsFields" :key="field.name" class="ku-row ku-row--param">
-                  <code class="ku-param__name">{{ field.name }}</code>
-                  <p class="ku-param__desc">{{ field.desc }}</p>
-                </li>
-              </ul>
-            </div>
-          </section>
-        </template>
+        <!-- /query：账号池 + 请求溯源（与渠道状态页弹窗共用同一组件） -->
+        <ProvenanceHub v-if="isHubPage" :initial-tab="hubInitialTab" />
 
         <template v-else>
 
@@ -600,13 +447,12 @@
 </template>
 
 <script setup lang="ts">
-import { ref, reactive, computed, inject, watch, onMounted, onUnmounted, nextTick } from 'vue'
+import { ref, reactive, computed, inject, onMounted, onUnmounted, nextTick } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useAppStore } from '@/stores'
 import LocaleSwitcher from '@/components/common/LocaleSwitcher.vue'
-import ProvenanceAccounts from '@/components/keyUsage/ProvenanceAccounts.vue'
-import KeyRequestRecords from '@/components/keyUsage/KeyRequestRecords.vue'
-import { routerKey, routeLocationKey } from 'vue-router'
+import ProvenanceHub from '@/components/keyUsage/ProvenanceHub.vue'
+import { routeLocationKey } from 'vue-router'
 import Icon from '@/components/icons/Icon.vue'
 import { buildGatewayUrl } from '@/api/client'
 import { formatDateLocalInput } from '@/utils/format'
@@ -635,47 +481,16 @@ function toggleTheme() {
 }
 
 
-// ==================== Page Tabs ====================
+// ==================== Page Mode ====================
 
-type PageTab = 'usage' | 'pool' | 'provenance'
-
-// inject 带默认值：单测里没有挂载路由时不报警告。tab 同步到 ?tab=，便于直接分享链接。
-const router = inject(routerKey, null)
+// /key-usage 只做用量查询；/query 展示账号池与请求溯源。
 const route = inject(routeLocationKey, null)
-
-const pageTabs = computed(() => [
-  { key: 'usage' as const, label: t('keyUsage.tabs.usage') },
-  { key: 'pool' as const, label: t('keyUsage.tabs.pool') },
-  { key: 'provenance' as const, label: t('keyUsage.tabs.provenance') },
-])
-function tabFromQuery(raw: unknown): PageTab {
-  return raw === 'pool' || raw === 'provenance' ? raw : 'usage'
-}
-// 请求溯源 tab 的地址是 /query?tab=provenance，其余 tab 仍在 /key-usage。
-const PROVENANCE_PATH = '/query'
-function tabFromRoute(): PageTab {
-  if (route?.path === PROVENANCE_PATH) return 'provenance'
-  return tabFromQuery(route?.query?.tab)
-}
-const activeTab = ref<PageTab>(tabFromRoute())
-// 两个地址共用本组件，路由切换时实例会被复用，这里跟随地址同步当前 tab。
-watch(() => [route?.path, route?.query?.tab], () => { activeTab.value = tabFromRoute() })
+const isHubPage = computed(() => route?.path === '/query')
+const hubInitialTab = computed<'pool' | 'provenance'>(() => (route?.query?.tab === 'provenance' ? 'provenance' : 'pool'))
 const pageHeading = computed(() => {
-  if (activeTab.value === 'pool') return { title: t('keyUsage.provenance.pageTitle'), subtitle: t('keyUsage.provenance.pageSubtitle') }
-  if (activeTab.value === 'provenance') return { title: t('keyUsage.trace.pageTitle'), subtitle: t('keyUsage.trace.pageSubtitle') }
+  if (isHubPage.value) return { title: t('keyUsage.hub.title'), subtitle: t('keyUsage.hub.subtitle') }
   return { title: t('keyUsage.title'), subtitle: t('keyUsage.subtitle') }
 })
-const pageTabIndex = computed(() => Math.max(0, pageTabs.value.findIndex((tab) => tab.key === activeTab.value)))
-
-function setActiveTab(tab: PageTab) {
-  if (activeTab.value === tab) return
-  activeTab.value = tab
-  const query = { ...(route?.query || {}) }
-  if (tab === 'usage') delete query.tab
-  else query.tab = tab
-  const path = tab === 'provenance' ? PROVENANCE_PATH : '/key-usage'
-  router?.replace({ path, query }).catch(() => {})
-}
 
 // ==================== Key Query State ====================
 
@@ -1044,41 +859,6 @@ const showDailyUsage = computed(() => Boolean(resultData.value && Array.isArray(
 
 const queriedKey = ref('')
 
-// ==================== Request Trace (请求溯源 tab) ====================
-
-type TraceRange = 'all' | 'today' | '7d' | '30d'
-
-// 输入框与 API Key tab 共用 apiKey；点「查询」后才把 Key 交给请求记录列表。
-const traceKey = ref('')
-const traceRange = ref<TraceRange>('all')
-const traceRanges = computed(() => [
-  { key: 'all' as const, label: t('keyUsage.trace.rangeAll') },
-  { key: 'today' as const, label: t('keyUsage.dateRangeToday') },
-  { key: '7d' as const, label: t('keyUsage.dateRange7d') },
-  { key: '30d' as const, label: t('keyUsage.dateRange30d') },
-])
-const traceRangeIndex = computed(() => Math.max(0, traceRanges.value.findIndex((r) => r.key === traceRange.value)))
-const traceDates = computed(() => {
-  const timezone = getBrowserTimezone()
-  if (traceRange.value === 'all') return { timezone }
-  const now = new Date()
-  const days = traceRange.value === 'today' ? 0 : traceRange.value === '7d' ? 7 : 30
-  return {
-    start: formatDateLocalInput(new Date(now.getTime() - days * 86400000)),
-    end: formatDateLocalInput(now),
-    timezone,
-  }
-})
-
-function queryTrace() {
-  const key = apiKey.value.trim()
-  if (!key) {
-    appStore.showInfo(t('keyUsage.enterApiKey'))
-    return
-  }
-  traceKey.value = key
-}
-
 const maskedKey = computed(() => {
   const key = queriedKey.value || apiKey.value.trim()
   return key ? `•••• ${key.slice(-4)}` : '•••• ••••'
@@ -1170,27 +950,6 @@ const apiFields = computed(() => [
   { name: 'daily_usage[]', desc: t('keyUsage.api.fieldDaily') },
   { name: 'model_stats[]', desc: t('keyUsage.api.fieldModels') },
 ])
-
-const recordsEndpoint = computed(() => usageEndpoint.value.replace(/\/v1\/usage$/, '/v1/usage/requests'))
-
-const recordsParams = computed(() => [
-  { name: 'page', desc: t('keyUsage.api.paramPage') },
-  { name: 'page_size', desc: t('keyUsage.api.paramPageSize') },
-  { name: 'start_date / end_date', desc: t('keyUsage.api.paramRecordsRange') },
-  { name: 'timezone', desc: t('keyUsage.api.paramRecordsTimezone') },
-])
-
-const recordsFields = computed(() => [
-  { name: 'items[]', desc: t('keyUsage.api.fieldRecordItems') },
-  { name: 'items[].provenance', desc: t('keyUsage.api.fieldRecordProvenance') },
-  { name: 'total / pages', desc: t('keyUsage.api.fieldRecordPaging') },
-  { name: 'provenance.as_of', desc: t('keyUsage.api.fieldRecordAsOf') },
-])
-
-const recordsCurlExample = computed(() => {
-  const query = new URLSearchParams({ page: '1', page_size: '50', timezone: getBrowserTimezone() })
-  return `curl -s "${recordsEndpoint.value}?${query.toString()}" \\\n  -H "Authorization: Bearer YOUR_API_KEY"`
-})
 
 const curlExample = computed(() => {
   const end = formatDateLocalInput(new Date())

@@ -244,6 +244,12 @@ export default {
       prev: 'Previous',
       next: 'Next',
     },
+    hub: {
+      title: 'Account Pool · Request Provenance',
+      subtitle: 'Status and usage windows of the Anthropic upstream account pool, and which upstream account served each request of an API key',
+      noticeTitle: 'Not every group or request can be traced',
+      noticeBody: 'Only groups connected to a provenance data source can be traced to a specific upstream account. Requests from other groups, or requests outside the sync window or not yet reported by the upstream, show as "Unmatched". The account pool also lists only accounts from traceable channels.',
+    },
     tabs: {
       usage: 'API Key Usage',
       pool: 'Account Pool',

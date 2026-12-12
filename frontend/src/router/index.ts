@@ -163,8 +163,8 @@ const routes: RouteRecordRaw[] = [
     path: '/key-usage',
     name: 'KeyUsage',
     component: () => import('@/views/KeyUsageView.vue'),
-    // 请求溯源 tab 单独使用 /query 地址；旧链接 /key-usage?tab=provenance 自动跳转过去。
-    beforeEnter: (to) => (to.query.tab === 'provenance' ? { path: '/query', query: to.query, hash: to.hash } : true),
+    // 账号池 / 请求溯源已拆到 /query；旧链接 /key-usage?tab=pool|provenance 自动跳转过去。
+    beforeEnter: (to) => (to.query.tab === 'provenance' || to.query.tab === 'pool' ? { path: '/query', query: to.query, hash: to.hash } : true),
     meta: {
       requiresAuth: false,
       title: 'Key Usage',
@@ -176,7 +176,7 @@ const routes: RouteRecordRaw[] = [
     component: () => import('@/views/KeyUsageView.vue'),
     meta: {
       requiresAuth: false,
-      title: 'Request Provenance',
+      title: 'Account Pool & Request Provenance',
     }
   },
   {

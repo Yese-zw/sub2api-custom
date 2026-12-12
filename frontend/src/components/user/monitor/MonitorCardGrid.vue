@@ -48,6 +48,19 @@
           >
             {{ t('channelStatus.groupIssues', { n: group.issueCount }) }}
           </span>
+          <!-- Anthropic 分组：账号池 / 请求溯源入口（弹窗） -->
+          <button
+            v-if="group.provider === PROVIDER_ANTHROPIC"
+            type="button"
+            class="inline-flex items-center gap-1 rounded-full border border-primary-200 bg-primary-50 px-2.5 py-0.5 text-xs font-medium text-primary-700 transition-colors hover:bg-primary-100 dark:border-primary-500/30 dark:bg-primary-500/10 dark:text-primary-300 dark:hover:bg-primary-500/20"
+            data-testid="open-provenance"
+            @click="provenanceOpen = true"
+          >
+            <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            {{ t('channelStatus.provenanceEntry') }}
+          </button>
         </header>
         <div class="rx-monitor-grid grid gap-5 grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           <MonitorCard
@@ -62,18 +75,21 @@
         </div>
       </section>
     </div>
+  
+    <ProvenanceDialog :show="provenanceOpen" @close="provenanceOpen = false" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import type { UserMonitorView, UserMonitorDetail } from '@/api/channelMonitor'
 import EmptyState from '@/components/common/EmptyState.vue'
 import MonitorCard from './MonitorCard.vue'
 import ProviderIcon from './ProviderIcon.vue'
 import { useChannelMonitorFormat } from '@/composables/useChannelMonitorFormat'
-import { STATUS_OPERATIONAL } from '@/constants/channelMonitor'
+import { PROVIDER_ANTHROPIC, STATUS_OPERATIONAL } from '@/constants/channelMonitor'
+import ProvenanceDialog from '@/components/keyUsage/ProvenanceDialog.vue'
 
 const props = defineProps<{
   items: UserMonitorView[]
@@ -89,6 +105,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n()
 const { providerLabel } = useChannelMonitorFormat()
+const provenanceOpen = ref(false)
 
 // 按 provider 分组，组顺序取各平台首次出现的顺序，组内保持原顺序。
 const groups = computed(() => {

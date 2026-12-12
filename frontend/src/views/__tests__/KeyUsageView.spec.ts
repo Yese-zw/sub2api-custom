@@ -3,6 +3,8 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { nextTick } from 'vue'
 
 import KeyUsageView from '../KeyUsageView.vue'
+import ProvenanceHub from '@/components/keyUsage/ProvenanceHub.vue'
+import { routeLocationKey } from 'vue-router'
 
 const { showInfo, showSuccess, showError, fetchPublicSettings } = vi.hoisted(() => ({
   showInfo: vi.fn(),
@@ -335,7 +337,7 @@ describe('KeyUsageView subscription feature flag', () => {
   })
 })
 
-describe('KeyUsageView page tabs', () => {
+describe('KeyUsageView page split', () => {
   beforeEach(() => {
     localStorage.clear()
     Object.defineProperty(window, 'matchMedia', {
@@ -344,30 +346,51 @@ describe('KeyUsageView page tabs', () => {
     })
   })
 
-  it('switches between the usage, account pool and request provenance tabs', async () => {
+  const stubs = {
+    RouterLink: { template: '<a><slot /></a>' },
+    LocaleSwitcher: true,
+    Icon: true,
+    ProvenanceHub: { props: ['initialTab'], template: '<div data-testid="hub-stub">{{ initialTab }}</div>' },
+  }
+
+  it('/key-usage shows only the usage query, without pool / provenance tabs', () => {
+    const wrapper = mount(KeyUsageView, { global: { stubs } })
+
+    expect(wrapper.find('[data-testid="hub-stub"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid^="page-tab-"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="usage-api-docs"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  it('/query shows the account pool / request provenance hub instead of the usage query', () => {
     const wrapper = mount(KeyUsageView, {
       global: {
+        stubs,
+        provide: { [routeLocationKey as symbol]: { path: '/query', query: { tab: 'provenance' } } },
+      },
+    })
+
+    expect(wrapper.get('[data-testid="hub-stub"]').text()).toBe('provenance')
+    expect(wrapper.find('[data-testid="usage-api-docs"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('ProvenanceHub', () => {
+  it('shows the traceability notice and switches between the account pool and request trace', async () => {
+    const wrapper = mount(ProvenanceHub, {
+      global: {
         stubs: {
-          RouterLink: { template: '<a><slot /></a>' },
-          LocaleSwitcher: true,
-          Icon: true,
           ProvenanceAccounts: { template: '<div data-testid="pool-stub">pool</div>' },
           KeyRequestRecords: { props: ['apiKey'], template: '<div data-testid="records-stub">{{ apiKey }}</div>' },
         },
       },
     })
 
-    // usage tab: no account pool, no request records
-    expect(wrapper.find('[data-testid="pool-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="records-stub"]').exists()).toBe(false)
-    expect(wrapper.find('[data-testid="usage-api-docs"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="records-api-docs"]').exists()).toBe(false)
-
-    await wrapper.get('[data-testid="page-tab-pool"]').trigger('click')
+    expect(wrapper.get('[data-testid="provenance-notice"]').text()).toContain('keyUsage.hub.noticeTitle')
     expect(wrapper.find('[data-testid="pool-stub"]').exists()).toBe(true)
-    expect(wrapper.find('[data-testid="usage-api-docs"]').exists()).toBe(false)
 
-    await wrapper.get('[data-testid="page-tab-provenance"]').trigger('click')
+    await wrapper.get('[data-testid="hub-tab-provenance"]').trigger('click')
     expect(wrapper.find('[data-testid="pool-stub"]').exists()).toBe(false)
     expect(wrapper.find('[data-testid="records-api-docs"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="records-stub"]').exists()).toBe(false)
