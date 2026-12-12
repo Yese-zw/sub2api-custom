@@ -140,42 +140,13 @@
               <p class="ku-privacy">{{ t('keyUsage.privacyNote') }}</p>
             </section>
 
-            <section class="rx-glass rx-panel rx-rise ku-col__fill" style="--rx-i: 3">
-              <header class="rx-section-head">
-                <span class="rx-section-head__index">02</span>
-                <h2 class="rx-section-head__title">{{ t('keyUsage.dateRange').replace(/[:：]\s*$/, '') }}</h2>
-              </header>
-              <div
-                class="rx-tabs"
-                role="tablist"
-                :style="{ '--rx-tab-count': dateRanges.length, '--rx-tab-index': rangeIndex }"
-              >
-                <span class="rx-tabs__pill" aria-hidden="true"></span>
-                <button
-                  v-for="range in dateRanges"
-                  :key="range.key"
-                  type="button"
-                  role="tab"
-                  :aria-selected="currentRange === range.key"
-                  class="rx-tabs__tab"
-                  :class="{ 'is-active': currentRange === range.key }"
-                  @click="setDateRange(range.key)"
-                >{{ range.label }}</button>
-              </div>
-              <div v-if="currentRange === 'custom'" class="ku-custom-range">
-                <input v-model="customStartDate" type="date" class="ku-date" />
-                <span class="ku-custom-range__sep">—</span>
-                <input v-model="customEndDate" type="date" class="ku-date" />
-                <button type="button" class="ku-apply" @click="queryKey">{{ t('keyUsage.apply') }}</button>
-              </div>
-            </section>
           </div>
 
           <!-- 右栏：详细信息小票 + 查询按钮 -->
           <aside class="ku-col">
             <div class="rx-glass rx-receipt rx-rise ku-col__fill" style="--rx-i: 4">
               <header class="rx-receipt__head">
-                <span class="rx-section-head__index">03</span>
+                <span class="rx-section-head__index">02</span>
                 <div class="min-w-0 flex-1">
                   <p class="rx-receipt__eyebrow">{{ t('keyUsage.detailInfo') }}</p>
                   <p class="rx-receipt__account">{{ maskedKey }}</p>
@@ -346,6 +317,7 @@
             <header class="rx-section-head">
               <span class="rx-section-head__index">{{ sectionNo.models }}</span>
               <h2 class="rx-section-head__title">{{ t('keyUsage.modelStats') }}</h2>
+              <span class="rx-section-head__hint">{{ t('keyUsage.dateRangeToday') }}</span>
             </header>
             <div class="ku-rows__caption" aria-hidden="true">
               <span>{{ t('keyUsage.model') }}</span>
@@ -499,7 +471,6 @@ const keyVisible = ref(false)
 const isQuerying = ref(false)
 const showResults = ref(false)
 const showLoading = ref(false)
-const showDatePicker = ref(false)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const resultData = ref<any>(null)
 const now = ref(new Date())
@@ -507,18 +478,7 @@ let resetTimer: ReturnType<typeof setInterval> | null = null
 
 // ==================== Date Range State ====================
 
-type DateRangeKey = 'today' | '7d' | '30d' | 'custom'
-const currentRange = ref<DateRangeKey>('today')
-const customStartDate = ref('')
-const customEndDate = ref('')
 const dailyUsageDays = ref<7 | 30 | 90>(30)
-
-const dateRanges = computed(() => [
-  { key: 'today' as const, label: t('keyUsage.dateRangeToday') },
-  { key: '7d' as const, label: t('keyUsage.dateRange7d') },
-  { key: '30d' as const, label: t('keyUsage.dateRange30d') },
-  { key: 'custom' as const, label: t('keyUsage.dateRangeCustom') },
-])
 
 const dailyUsageOptions = computed(() => [
   { value: 7 as const, label: t('keyUsage.dateRange7d') },
@@ -526,38 +486,14 @@ const dailyUsageOptions = computed(() => [
   { value: 90 as const, label: t('keyUsage.dateRange90d') },
 ])
 
-const rangeIndex = computed(() => Math.max(0, dateRanges.value.findIndex((r) => r.key === currentRange.value)))
 const dailyIndex = computed(() => Math.max(0, dailyUsageOptions.value.findIndex((o) => o.value === dailyUsageDays.value)))
 
-function setDateRange(key: DateRangeKey) {
-  currentRange.value = key
-  // 范围选择器常驻显示；尚未输入 Key 时只记录选择，不触发查询。
-  if (key !== 'custom' && apiKey.value.trim()) {
-    queryKey()
-  }
-}
-
+// 页面不再提供「统计范围」：模型用量统计固定为今日，与 Token 统计口径一致。
 function getDateParams(): string {
-  const now = new Date()
+  const today = formatDateLocalInput(new Date())
   const params = new URLSearchParams()
-
-  if (currentRange.value === 'custom') {
-    if (customStartDate.value && customEndDate.value) {
-      params.set('start_date', customStartDate.value)
-      params.set('end_date', customEndDate.value)
-    }
-  } else {
-    const end = formatDateLocalInput(now)
-    let start: string
-    switch (currentRange.value) {
-      case 'today': start = end; break
-      case '7d': start = formatDateLocalInput(new Date(now.getTime() - 7 * 86400000)); break
-      case '30d': start = formatDateLocalInput(new Date(now.getTime() - 30 * 86400000)); break
-      default: start = formatDateLocalInput(new Date(now.getTime() - 30 * 86400000))
-    }
-    params.set('start_date', start)
-    params.set('end_date', end)
-  }
+  params.set('start_date', today)
+  params.set('end_date', today)
   params.set('days', String(dailyUsageDays.value))
   params.set('timezone', getBrowserTimezone())
   return params.toString()
@@ -850,7 +786,9 @@ interface DailyUsageRow {
 
 const dailyUsageRows = computed<DailyUsageRow[]>(() => {
   const rows = resultData.value?.daily_usage
-  return Array.isArray(rows) ? rows : []
+  if (!Array.isArray(rows)) return []
+  // 最新的日期排在最上面（日期为 YYYY-MM-DD，字符串比较即可）。
+  return [...rows].sort((a, b) => String(b.date).localeCompare(String(a.date)))
 })
 
 const showDailyUsage = computed(() => Boolean(resultData.value && Array.isArray(resultData.value.daily_usage)))
@@ -919,7 +857,7 @@ const cardStyle = computed(() => ({
 const sectionNo = computed(() => {
   const pad = (n: number) => String(n).padStart(2, '0')
   const hasResult = showResults.value && !showLoading.value && Boolean(resultData.value)
-  let n = 4 + (hasResult ? ringItems.value.length : 0)
+  let n = 3 + (hasResult ? ringItems.value.length : 0)
   const stats = hasResult && metricTiles.value.length > 0 ? pad(n++) : ''
   const daily = hasResult && showDailyUsage.value ? pad(n++) : ''
   const models = hasResult && modelStats.value.length > 0 ? pad(n++) : ''
@@ -937,8 +875,6 @@ const usageEndpoint = computed(() => {
 })
 
 const apiParams = computed(() => [
-  { name: 'start_date', desc: t('keyUsage.api.paramStartDate') },
-  { name: 'end_date', desc: t('keyUsage.api.paramEndDate') },
   { name: 'days', desc: t('keyUsage.api.paramDays') },
   { name: 'timezone', desc: t('keyUsage.api.paramTimezone') },
 ])
@@ -952,9 +888,7 @@ const apiFields = computed(() => [
 ])
 
 const curlExample = computed(() => {
-  const end = formatDateLocalInput(new Date())
-  const start = formatDateLocalInput(new Date(Date.now() - 7 * 86400000))
-  const query = new URLSearchParams({ start_date: start, end_date: end, days: '30', timezone: getBrowserTimezone() })
+  const query = new URLSearchParams({ days: '30', timezone: getBrowserTimezone() })
   return `curl -s "${usageEndpoint.value}?${query.toString()}" \\\n  -H "Authorization: Bearer YOUR_API_KEY"`
 })
 
@@ -1027,7 +961,6 @@ async function queryKey() {
     resultData.value = data
     queriedKey.value = key
     showLoading.value = false
-    showDatePicker.value = true
 
     // Trigger ring animations after DOM update
     nextTick(() => {
@@ -1092,7 +1025,6 @@ html.pixel-ui .ku-shell .rx-tabs__pill,
 html.pixel-ui .ku-shell .rx-tabs__tab {
   border-radius: var(--rx-radius-sm);
 }
-html.dark .ku-shell .ku-date { color-scheme: dark; }
 html.dark .ku-shell .rx-cta__shine {
   background: linear-gradient(110deg, transparent 35%, rgba(255, 255, 255, 0.5) 50%, transparent 65%);
 }
@@ -1497,37 +1429,6 @@ html.dark .ku-shell .rx-cta__shine {
 }
 
 /* ---------- 自定义日期 ---------- */
-.ku-custom-range {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.6rem;
-  margin-top: 1rem;
-}
-.ku-custom-range__sep { color: var(--rx-faint); }
-.ku-date {
-  padding: 0.5rem 0.75rem;
-  border-radius: var(--rx-radius-sm);
-  font-size: 0.82rem;
-  color: var(--rx-ink);
-  background: var(--rx-surface-2);
-  border: 1px solid var(--rx-line);
-  outline: none;
-}
-.ku-date:focus {
-  border-color: var(--rx-line-strong);
-  box-shadow: 0 0 0 3px var(--rx-accent-soft);
-}
-.ku-apply {
-  padding: 0.5rem 1rem;
-  border-radius: 9999px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--rx-on-accent);
-  background: var(--rx-accent);
-  transition: transform 0.35s var(--rx-spring);
-}
-.ku-apply:hover { transform: translateY(-1px); }
 
 /* ---------- 页面级 tab ---------- */
 .ku-page-tabs {

@@ -169,6 +169,8 @@ describe('KeyUsageView daily detail', () => {
             cost: 0.15,
             actual_cost: 0.12,
           },
+          { date: '2026-05-17', requests: 1, input_tokens: 1, output_tokens: 1, cache_read_tokens: 0, cache_write_tokens: 0, total_tokens: 2, cost: 0.01, actual_cost: 0.01 },
+          { date: '2026-05-18', requests: 1, input_tokens: 1, output_tokens: 1, cache_read_tokens: 0, cache_write_tokens: 0, total_tokens: 2, cost: 0.01, actual_cost: 0.01 },
         ],
       }),
     }))
@@ -218,6 +220,10 @@ describe('KeyUsageView daily detail', () => {
     // 费用展示标准费用（cost），不是实际扣费（actual_cost）。
     expect(text).toContain('$0.15')
     expect(text).not.toContain('$0.12')
+
+    // 按日明细：最新日期在最上面。
+    const dates = wrapper.findAll('.ku-row__title').map((el) => el.text()).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))
+    expect(dates).toEqual(['2026-05-19', '2026-05-18', '2026-05-17'])
 
     wrapper.unmount()
   })
@@ -329,9 +335,12 @@ describe('KeyUsageView subscription feature flag', () => {
     expect(docs).toContain('/v1/usage')
     expect(docs).toContain('Authorization: Bearer')
     expect(docs).toContain('YOUR_API_KEY')
-    for (const param of ['start_date', 'end_date', 'days', 'timezone']) {
+    for (const param of ['days', 'timezone']) {
       expect(docs).toContain(param)
     }
+    // 页面已去掉「统计范围」，文档里也不再列出 start_date / end_date。
+    expect(docs).not.toContain('start_date')
+    expect(docs).not.toContain('end_date')
     expect(docs).not.toContain('sk-test-key')
     wrapper.unmount()
   })
