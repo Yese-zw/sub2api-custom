@@ -213,7 +213,9 @@ describe('KeyUsageView daily detail', () => {
     expect(text).toContain('200')
     expect(text).toContain('30')
     expect(text).toContain('10')
-    expect(text).toContain('$0.12')
+    // 费用展示标准费用（cost），不是实际扣费（actual_cost）。
+    expect(text).toContain('$0.15')
+    expect(text).not.toContain('$0.12')
 
     wrapper.unmount()
   })

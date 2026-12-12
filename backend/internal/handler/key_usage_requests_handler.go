@@ -43,6 +43,7 @@ type KeyUsageRequestItem struct {
 	CacheCreationTokens int                     `json:"cache_creation_tokens"`
 	CacheReadTokens     int                     `json:"cache_read_tokens"`
 	TotalTokens         int                     `json:"total_tokens"`
+	Cost                float64                 `json:"cost"` // 标准费用（按标准价计算，未乘倍率）
 	ActualCost          float64                 `json:"actual_cost"`
 	DurationMs          *int                    `json:"duration_ms"`
 	Provenance          service.ProvenanceMatch `json:"provenance"`
@@ -109,6 +110,7 @@ func (h *KeyUsageRequestsHandler) List(c *gin.Context) {
 			CacheCreationTokens: l.CacheCreationTokens,
 			CacheReadTokens:     l.CacheReadTokens,
 			TotalTokens:         l.InputTokens + l.OutputTokens + l.CacheCreationTokens + l.CacheReadTokens,
+			Cost:                l.TotalCost,
 			ActualCost:          l.ActualCost,
 			DurationMs:          l.DurationMs,
 			Provenance:          matches[l.ID],

@@ -484,7 +484,7 @@
                       <span>{{ t('keyUsage.cacheWriteTokens') }} <b>{{ fmtNum(row.cache_write_tokens) }}</b></span>
                     </p>
                   </div>
-                  <p class="ku-row__amount">{{ usd(row.actual_cost != null ? row.actual_cost : row.cost) }}</p>
+                  <p class="ku-row__amount">{{ usd(row.cost) }}</p>
                 </li>
               </ul>
             </template>
@@ -522,7 +522,7 @@
                     <span>{{ t('keyUsage.totalTokens') }} <b>{{ fmtNum(m.total_tokens) }}</b></span>
                   </p>
                 </div>
-                <p class="ku-row__amount">{{ usd(m.actual_cost != null ? m.actual_cost : m.cost) }}</p>
+                <p class="ku-row__amount">{{ usd(m.cost) }}</p>
               </li>
             </ul>
           </section>
@@ -1014,7 +1014,7 @@ const metricTiles = computed<MetricTile[]>(() => {
     { label: t('keyUsage.todayOutputTokens'), value: fmtCompact(today.output_tokens), hint: fmtNum(today.output_tokens) },
     { label: t('keyUsage.todayCacheCreation'), value: fmtCompact(today.cache_creation_tokens), hint: fmtNum(today.cache_creation_tokens) },
     { label: t('keyUsage.todayCacheRead'), value: fmtCompact(today.cache_read_tokens), hint: fmtNum(today.cache_read_tokens) },
-    { label: t('keyUsage.todayCost'), value: usd(today.actual_cost), hint: t('keyUsage.dateRangeToday') },
+    { label: t('keyUsage.todayCost'), value: usd(today.cost), hint: t('keyUsage.dateRangeToday') },
     { label: t('keyUsage.rpmTpm'), value: `${usage.rpm || 0} / ${usage.tpm || 0}`, hint: 'RPM / TPM' },
   ]
 })
@@ -1087,7 +1087,7 @@ const maskedKey = computed(() => {
 // 卡面主数值：今日费用（不展示余额 / 剩余额度）。
 const heroValue = computed<number | null>(() => {
   if (!resultData.value) return null
-  return Number(resultData.value.usage?.today?.actual_cost) || 0
+  return Number(resultData.value.usage?.today?.cost) || 0
 })
 
 const heroTarget = computed(() => Number(heroValue.value) || 0)

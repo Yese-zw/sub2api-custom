@@ -55,7 +55,7 @@
             <td class="is-num">{{ fmt(row.output_tokens) }}</td>
             <td class="is-num">{{ fmt(row.cache_creation_tokens) }}</td>
             <td class="is-num">{{ fmt(row.cache_read_tokens) }}</td>
-            <td class="is-num rr-cost">${{ (row.actual_cost || 0).toFixed(4) }}</td>
+            <td class="is-num rr-cost">${{ (row.cost || 0).toFixed(4) }}</td>
             <td class="is-num">{{ row.duration_ms != null ? `${(row.duration_ms / 1000).toFixed(1)}s` : '-' }}</td>
             <td>
               <template v-if="row.provenance?.status === 'matched'">

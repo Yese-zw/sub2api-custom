@@ -22,6 +22,8 @@ export interface KeyRequestRecord {
   cache_creation_tokens: number
   cache_read_tokens: number
   total_tokens: number
+  /** Standard cost (list price, before the rate multiplier). */
+  cost: number
   actual_cost: number
   duration_ms: number | null
   provenance: KeyRequestProvenance
