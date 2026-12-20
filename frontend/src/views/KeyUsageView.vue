@@ -517,6 +517,7 @@ const RING_GRADIENTS = [
   { from: '#F59E0B', to: '#FCD34D' },
 ]
 
+let unmounted = false
 const ringAnimated = ref(false)
 const displayPcts = ref<number[]>([])
 
@@ -540,8 +541,11 @@ function triggerRingAnimation(items: RingItem[]) {
   displayPcts.value = items.map(() => 0)
 
   nextTick(() => {
+    if (unmounted) return
     requestAnimationFrame(() => {
+      if (unmounted) return
       setTimeout(() => {
+        if (unmounted) return
         ringAnimated.value = true
 
         // Animate percentage numbers
@@ -550,6 +554,7 @@ function triggerRingAnimation(items: RingItem[]) {
         const targets = items.map(item => item.isBalance ? 0 : item.pct)
 
         function tick() {
+          if (unmounted) return
           const elapsed = performance.now() - startTime
           const p = Math.min(elapsed / duration, 1)
           const ease = 1 - Math.pow(1 - p, 3)
@@ -964,7 +969,7 @@ async function queryKey() {
 
     // Trigger ring animations after DOM update
     nextTick(() => {
-      triggerRingAnimation(ringItems.value)
+      if (!unmounted) triggerRingAnimation(ringItems.value)
     })
 
     appStore.showSuccess(t('keyUsage.querySuccess'))
@@ -1009,6 +1014,7 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
+  unmounted = true
   if (resetTimer) clearInterval(resetTimer)
 })
 </script>

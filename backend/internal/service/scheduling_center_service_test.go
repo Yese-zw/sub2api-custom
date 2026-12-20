@@ -270,7 +270,6 @@ func (f *fakeSchedulingCenterRepo) UpdateManagedPlanGroup(context.Context, int64
 
 func ptrF(v float64) *float64 { return &v }
 func ptrI(v int64) *int64     { return &v }
-func ptrInt(v int) *int       { return &v }
 
 // testClock 是可手动推进的时钟。
 type testClock struct{ t time.Time }
